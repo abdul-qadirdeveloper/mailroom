@@ -17,7 +17,7 @@ Current state: step 1 is done. `uv run mailroom subscribers` prints the total an
 
 Step 2 is done too: `uv run mailroom check <issue file>` checks an issue against the five rules in `docs/email-rules.md` (`check_subject`, `check_preview`, `check_greeting`, `check_link` and `check_footer`, all run in rule order by `check_issue`). It prints every problem on its own line and exits 1, or prints `OK` and exits 0. Each check returns a list of problem messages, `[]` when the issue is fine. Length means what Python's `len()` counts (code points), not what a reader sees: `👍🏽 Thanks for joining` is 21, not 20, because 👍🏽 is a thumbs up plus a skin-tone modifier (my decision, proved by `test_emoji_with_skin_tone_counts_as_two_characters`). The cases live in `notes/predictions.md` and the tests in `tests/test_check_*.py`.
 
-`Subscriber` is now a Pydantic model (the schema): an email ending in `@example.com` (`Field(pattern=r"@example\.com$")`), one of our three groups (`Group`, a `Literal`), a real `YYYY-MM-DD` date, and consent that is not empty. A join date after the run date is refused by the loader (`import_results(text, run_date)`), not the model, because the model sees only the row and the run date is known only when the import runs; a join date on the run date is accepted. `uv run mailroom import <file> [--run-date YYYY-MM-DD]` prints each row as accepted, or rejected with one reason line per broken rule. The cases are `data/new-signups.csv` and `tests/test_import.py`.
+`Subscriber` is now a Pydantic model (the schema): an email ending in `@example.com` (`Field(pattern=r"@example\.com$")`), one of our three groups (`Group`, a `Literal`), a real `YYYY-MM-DD` date, and consent that is not empty. A join date after the run date is refused by the loader (`import_results(text, run_date)`), not the model, because the model sees only the row and the run date is known only when the import runs; a join date on the run date is accepted. `uv run mailroom import <file> [--run-date YYYY-MM-DD]` prints each row as accepted, or rejected with one reason line per broken rule. Bad data is a report, not a crash: `import_subscribers(text, run_date)` returns an `Import` (a frozen dataclass) holding the good `subscribers` and every `Row` in file order (its `number`, with the header as row 1, its `name`, and its `problems`). `uv run mailroom import <file> [--run-date YYYY-MM-DD]` prints every row as `Row 3, Omar Farooq: rejected` with one indented line per broken field (a row with the wrong number of values prints `Row N: expected 6 values, found 5`), then exits 1 if any row was rejected, 0 if none. Two problems stop everything with one plain sentence and exit 2: no file (`Cannot import <file>: no such file.`) and a header that is not exactly `first_name,last_name,email,group,joined_on,consent` (`has_right_columns`). `mailroom subscribers` is unchanged. The cases are `data/new-signups.csv` (2 good subscribers, 6 rejected rows) and `tests/test_import.py`.
 
 ## Rules
 
@@ -34,6 +34,7 @@ Step 2 is done too: `uv run mailroom check <issue file>` checks an issue against
 - Pass `Subscriber` and `Issue` objects around, never raw rows or raw text. Raw text is turned into objects once, where it enters the program (`parse_subscribers`, `parse_issue`).
 - Only the commands module (`commands.py`) prints. Every other module returns values and never calls `print`.
 - When something breaks, show me the full error (the whole traceback, exactly as printed) before changing anything.
+- Report every problem with its row. No traceback for a user's mistake (a missing file, wrong columns, bad rows): print one plain sentence and set the exit code instead.
 
 ## How I learn
 
@@ -75,7 +76,7 @@ uv sync                                   # create .venv and install dependencie
 uv run mailroom subscribers               # run the CLI (entry point: mailroom.commands:main)
 uv run mailroom next-send --run-date 2026-11-20
 uv run mailroom check issues/issue-01.md  # prints OK (exit 0) or each problem (exit 1)
-uv run mailroom import data/new-signups.csv --run-date 2026-12-10  # each row: accepted, or rejected with reasons
+uv run mailroom import data/new-signups.csv --run-date 2026-12-10  # every row with its number; exit 0 all good, 1 some rejected, 2 stopped
 uv run pytest                             # run all tests
 uv run pytest tests/test_main.py::test_main_prints_greeting   # run one test
 uv add <pkg>                              # add a runtime dependency
@@ -87,7 +88,7 @@ No type checker, linter or formatter is configured yet.
 ## Layout
 
 - `src/mailroom/` is the package (src layout, built with `uv_build`), one module per job:
-  - `subscribers.py`: reading and counting subscribers (`Group`, `GROUPS`, the `Subscriber` Pydantic model, `split_rows`, `parse_subscribers`, `import_results` and `read_import` returning each row's problems, `read_subscribers` returning `list[Subscriber]`, `count_total`, `count_in_group`, `count_joined_since`).
+  - `subscribers.py`: reading and counting subscribers (`Group`, `GROUPS`, the `Subscriber` Pydantic model, `split_rows`, `parse_subscribers`, `COLUMNS`, `has_right_columns`, the `Row` and `Import` dataclasses, `import_subscribers` returning an `Import`, `import_results` returning each row's problems by name, `read_file`, `read_subscribers` returning `list[Subscriber]`, `count_total`, `count_in_group`, `count_joined_since`).
   - `dates.py`: the next send date (`next_send`).
   - `issue.py`: the `Issue` class (`subject` and `preview`, `None` when the line is missing; `body`; `links`; `personalize(first_name)`), `parse_issue` and `read_issue` returning an `Issue`.
   - `checks.py`: the five rules (`check_subject`, `check_preview`, `check_greeting`, `check_link`, `check_footer`) and `check_issue`, each taking an `Issue`.

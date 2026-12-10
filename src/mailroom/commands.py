@@ -9,7 +9,10 @@ from mailroom.subscribers import (
     count_in_group,
     count_joined_since,
     count_total,
-    read_import,
+    COLUMNS,
+    has_right_columns,
+    import_subscribers,
+    read_file,
     read_subscribers,
 )
 
@@ -65,14 +68,33 @@ def main() -> None:
         if len(sys.argv) < 3:
             print("Usage: mailroom import <file> [--run-date YYYY-MM-DD]")
             sys.exit(1)
-        results = read_import(sys.argv[2], read_run_date())
-        for name in results:
-            if results[name] == []:
-                print(name + ": accepted")
+        path = sys.argv[2]
+        # a user's mistake stops with one plain sentence and exit 2, never a traceback
+        try:
+            text = read_file(path)
+        except FileNotFoundError:
+            print("Cannot import " + path + ": no such file.")
+            sys.exit(2)
+        if not has_right_columns(text):
+            print("Cannot import " + path + ": the columns must be " + COLUMNS + ".")
+            sys.exit(2)
+        # bad rows are a report: every row is printed, then exit 1 if any was rejected
+        result = import_subscribers(text, read_run_date())
+        rejected = 0
+        for row in result.rows:
+            if row.problems == []:
+                print("Row " + str(row.number) + ", " + row.name + ": accepted")
             else:
-                print(name + ": rejected")
-                for problem in results[name]:
-                    print("  " + problem)
+                rejected = rejected + 1
+                if row.name == "":  # a row with the wrong number of values has no name
+                    print("Row " + str(row.number) + ": " + row.problems[0])
+                else:
+                    print("Row " + str(row.number) + ", " + row.name + ": rejected")
+                    for problem in row.problems:
+                        print("  " + problem)
+        if rejected > 0:
+            sys.exit(1)
+        sys.exit(0)
 
     if command != "next-send" and command != "subscribers" and command != "check" and command != "import":
         print("Hello from mailroom!")
