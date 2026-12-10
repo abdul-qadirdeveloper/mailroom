@@ -219,3 +219,15 @@ The problem. Time to send, to the practice server on your own computer. It speak
 ### Prediction
 
 status code = 200 and success in the body.
+
+## When a request fails (prediction, nothing built yet)
+
+The problem. A request can fail in different ways, and each needs a different answer. The practice server never checks the key, so a wrong key works there. The real service answers 401. Predict the status code for: no subject, an id that does not exist, and the server switched off.
+
+### Prediction
+
+| Case | Prediction |
+| --- | --- |
+| No subject | 422 validation error from the API |
+| Id doesn't exists | 404 |
+| server off | connection error |
