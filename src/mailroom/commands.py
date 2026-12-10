@@ -7,7 +7,15 @@ import httpx
 from mailroom.checks import check_issue
 from mailroom.dates import next_send
 from mailroom.issue import read_issue
-from mailroom.mail_server import email_body, get_email, post_email, send_problems
+from mailroom.mail_server import (
+    email_body,
+    get_email,
+    not_running_message,
+    post_email,
+    refused_message,
+    send_problems,
+    unknown_id_message,
+)
 from mailroom.settings import DEFAULT_API_KEY, DEFAULT_API_URL
 from mailroom.plan import make_plan, write_plan
 from mailroom.subscribers import (
@@ -171,8 +179,12 @@ def main() -> None:
         try:
             response = post_email(url, key, email_body(issue, to))
         except httpx.ConnectError:
-            print("Cannot reach " + url + ": is the practice server running?")
+            print(not_running_message(url))
             sys.exit(2)
+        # each status is handled on purpose; a 4xx is never retried
+        if response.status_code == 422:
+            print(refused_message(422, response.json()["message"]))
+            sys.exit(1)
         print("Status code:", response.status_code)
         if response.status_code != 200:
             print(response.text)
@@ -180,7 +192,14 @@ def main() -> None:
         email_id = response.json()["id"]
         print("Id:", email_id)
         # read the email back to see what the server did with it
-        check = get_email(url, key, email_id)
+        try:
+            check = get_email(url, key, email_id)
+        except httpx.ConnectError:
+            print(not_running_message(url))
+            sys.exit(2)
+        if check.status_code == 404:
+            print(unknown_id_message(email_id))
+            sys.exit(1)
         if check.status_code != 200:
             print("Could not read the email back: status code", check.status_code)
             sys.exit(1)

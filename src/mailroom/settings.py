@@ -8,3 +8,6 @@ FROM_ADDRESS = "onboarding@resend.dev"
 # Used when RESEND_API_URL and RESEND_API_KEY are not set in the environment
 DEFAULT_API_URL = "http://localhost:4000"
 DEFAULT_API_KEY = "re_practice"
+
+# How to start the practice server (run in the mailroom folder)
+START_COMMAND = "npx emulate@0.12.3 start --service resend"

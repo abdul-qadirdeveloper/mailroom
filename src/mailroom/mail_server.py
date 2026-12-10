@@ -2,7 +2,7 @@ import httpx
 
 from mailroom.issue import Issue
 from mailroom.plan import fill_text
-from mailroom.settings import FROM_ADDRESS
+from mailroom.settings import FROM_ADDRESS, START_COMMAND
 
 # the practice sends greet the reader with this name
 PRACTICE_FIRST_NAME = "test"
@@ -50,3 +50,21 @@ def post_email(url: str, key: str, body: dict[str, str]) -> httpx.Response:
 def get_email(url: str, key: str, email_id: str) -> httpx.Response:
     # GET /emails/<id> reads one email back
     return httpx.get(url + "/emails/" + email_id, headers=auth_header(key))
+
+
+# Each failure is handled on purpose. A 4xx is never retried: the same request would fail again.
+
+
+def refused_message(status_code: int, server_message: str) -> str:
+    # 422: the server refused the email; show its own message
+    return "The server refused the email (" + str(status_code) + "): " + server_message + "."
+
+
+def unknown_id_message(email_id: str) -> str:
+    # 404 on GET /emails/<id>
+    return "The server has no email with id " + email_id + "."
+
+
+def not_running_message(url: str) -> str:
+    # no connection at all
+    return "Cannot reach " + url + ": the practice server is not running. Start it with: " + START_COMMAND
