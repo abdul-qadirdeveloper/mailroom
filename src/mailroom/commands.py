@@ -4,7 +4,14 @@ from datetime import date
 from mailroom.checks import check_issue
 from mailroom.dates import next_send
 from mailroom.issue import read_issue
-from mailroom.subscribers import GROUPS, count_in_group, count_joined_since, count_total, read_subscribers
+from mailroom.subscribers import (
+    GROUPS,
+    count_in_group,
+    count_joined_since,
+    count_total,
+    read_import,
+    read_subscribers,
+)
 
 
 def read_run_date() -> date:
@@ -54,5 +61,18 @@ def main() -> None:
             print(problem)
         sys.exit(1)
 
-    if command != "next-send" and command != "subscribers" and command != "check":
+    if command == "import":
+        if len(sys.argv) < 3:
+            print("Usage: mailroom import <file>")
+            sys.exit(1)
+        results = read_import(sys.argv[2])
+        for name in results:
+            if results[name] == []:
+                print(name + ": accepted")
+            else:
+                print(name + ": rejected")
+                for problem in results[name]:
+                    print("  " + problem)
+
+    if command != "next-send" and command != "subscribers" and command != "check" and command != "import":
         print("Hello from mailroom!")

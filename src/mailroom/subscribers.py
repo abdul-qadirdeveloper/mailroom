@@ -1,37 +1,68 @@
-from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
+from typing import Literal
 
-GROUPS: list[str] = ["health-curious", "casual-movers", "daily-exercisers"]
+from pydantic import BaseModel, Field, ValidationError
+
+Group = Literal["health-curious", "casual-movers", "daily-exercisers"]
+GROUPS: list[Group] = ["health-curious", "casual-movers", "daily-exercisers"]
 
 
-@dataclass(frozen=True)
-class Subscriber:
+class Subscriber(BaseModel):
+    # the schema: every row from outside must pass these rules before any code uses it
     first_name: str
     last_name: str
-    email: str
-    group: str
-    joined_on: date
-    consent: str
+    email: str = Field(pattern="@")  # must contain an @
+    group: Group  # one of our three groups
+    joined_on: date  # a real date, written YYYY-MM-DD
+    consent: str = Field(min_length=1)  # not empty
 
 
-def parse_subscribers(text: str) -> list[Subscriber]:
-    # the raw CSV text is read once, here: one Subscriber per row after the header
-    subscribers: list[Subscriber] = []
+def split_rows(text: str) -> list[dict[str, str]]:
+    # raw CSV text into one record per row after the header, still unchecked
+    rows: list[dict[str, str]] = []
     for line in text.strip().split("\n"):
         parts = line.strip().split(",")
         if parts[4] != "joined_on":  # skip the header line
-            subscribers = subscribers + [
-                Subscriber(
-                    first_name=parts[0],
-                    last_name=parts[1],
-                    email=parts[2],
-                    group=parts[3],
-                    joined_on=date.fromisoformat(parts[4]),
-                    consent=parts[5],
-                )
+            rows = rows + [
+                {
+                    "first_name": parts[0],
+                    "last_name": parts[1],
+                    "email": parts[2],
+                    "group": parts[3],
+                    "joined_on": parts[4],
+                    "consent": parts[5],
+                }
             ]
+    return rows
+
+
+def parse_subscribers(text: str) -> list[Subscriber]:
+    # the raw CSV text is read once, here: every row goes through the model
+    subscribers: list[Subscriber] = []
+    for row in split_rows(text):
+        subscribers = subscribers + [Subscriber.model_validate(row)]
     return subscribers
+
+
+def import_results(text: str) -> dict[str, list[str]]:
+    # each row's full name and its problems; [] means the model accepted the row
+    results: dict[str, list[str]] = {}
+    for row in split_rows(text):
+        name = row["first_name"] + " " + row["last_name"]
+        try:
+            Subscriber.model_validate(row)
+            results[name] = []
+        except ValidationError as error:
+            problems: list[str] = []
+            for problem in error.errors():
+                problems = problems + [str(problem["loc"][0]) + ": " + problem["msg"]]
+            results[name] = problems
+    return results
+
+
+def read_import(path: str) -> dict[str, list[str]]:
+    return import_results(Path(path).read_text(encoding="utf-8"))
 
 
 def read_subscribers() -> list[Subscriber]:

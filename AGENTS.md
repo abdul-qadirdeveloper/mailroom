@@ -17,6 +17,8 @@ Current state: step 1 is done. `uv run mailroom subscribers` prints the total an
 
 Step 2 is done too: `uv run mailroom check <issue file>` checks an issue against the five rules in `docs/email-rules.md` (`check_subject`, `check_preview`, `check_greeting`, `check_link` and `check_footer`, all run in rule order by `check_issue`). It prints every problem on its own line and exits 1, or prints `OK` and exits 0. Each check returns a list of problem messages, `[]` when the issue is fine. Length means what Python's `len()` counts (code points), not what a reader sees: `👍🏽 Thanks for joining` is 21, not 20, because 👍🏽 is a thumbs up plus a skin-tone modifier (my decision, proved by `test_emoji_with_skin_tone_counts_as_two_characters`). The cases live in `notes/predictions.md` and the tests in `tests/test_check_*.py`.
 
+`Subscriber` is now a Pydantic model (the schema): an email containing `@`, one of our three groups (`Group`, a `Literal`), a real `YYYY-MM-DD` date, and consent that is not empty. Future dates are allowed for now (my decision). `uv run mailroom import <file>` prints each row as accepted, or rejected with one reason line per broken rule. The cases are `data/new-signups.csv` and `tests/test_import.py`.
+
 ## Rules
 
 - Use uv for everything: running, testing, adding packages. Never call `python`, `pip` or `pytest` directly.
@@ -28,6 +30,7 @@ Step 2 is done too: `uv run mailroom check <issue file>` checks an issue against
 - I decide the test cases and their answers. Never change an expected answer to make a test pass.
 - Never read today's date inside the logic. Pass the run date in as a parameter. Only the command line may read today's date (as the default when `--run-date` is not given).
 - One module per job. A new function goes in the module whose job it belongs to; a new job gets its own module.
+- Data from outside goes through the model before any code uses it. Rows from a file become `Subscriber` objects only through `Subscriber.model_validate`; nothing reads a raw row after that.
 - Pass `Subscriber` and `Issue` objects around, never raw rows or raw text. Raw text is turned into objects once, where it enters the program (`parse_subscribers`, `parse_issue`).
 - Only the commands module (`commands.py`) prints. Every other module returns values and never calls `print`.
 - When something breaks, show me the full error (the whole traceback, exactly as printed) before changing anything.
@@ -57,9 +60,9 @@ Step 2 is done too: `uv run mailroom check <issue file>` checks an issue against
 - 14.3: classes and objects: a `class` is a blueprint and each object built from it holds its own data; fields, a constructor `def __init__(self, number: str, cents: int) -> None:` that fills them with `self.number = number`, and methods like `def needs_second_approver(self) -> bool:` where `self` is the object the method was called on; building an object with `Invoice("INV-8301", 482500)` (Python has no `new`) and calling `first.needs_second_approver()`; a leading underscore (`self._by_id`) marks a field as private, for the class's own methods only; `f"Unknown vendor {vendor_id}"` is text that holds a value; composition (a class holds another object as a field, `book.vendors.name("V005")`) over inheritance (`class InvoiceBook(VendorDirectory)`), asking whether "is a kind of" is really true before accepting inheritance; reading a class you did not write by its fields and the one-sentence job of each method. Recognize only (not taught in depth): TypeScript `class`, `constructor`, `this`, `new`, `#private` fields, `extends`, template literals.
 - 14.4: data models and schemas: a schema is a written description of valid data (fields, their types, their allowed values) that checks a record and answers yes (the checked data) or no (what is wrong); a data model is the trusted, typed record it hands back, and writing both in one place means they cannot disagree; the package Pydantic (`from pydantic import BaseModel, Field, ValidationError`), where a model is a class whose fields are the rules, `class InvoiceModel(BaseModel):` with `number: str` and `amount_cents: int = Field(ge=0)` (`ge=0` means greater than or equal to 0); `InvoiceModel.model_validate({"number": "INV-8301", "amount_cents": 482500})` checks one record and returns an object of that class (read with `invoice.number`), or refuses a bad one with a `ValidationError`; validate at the edge, every place data enters the program (file, API, form, another program), then use only what the schema hands back. Recognize only (not taught in depth): the `try:` / `except ValidationError:` lines in the example (14.6 teaches them), TypeScript Zod (`import * as z from "zod"`, `z.object({...})`, `z.int(...).min(0, ...)`, `safeParse` and `result.success` / `result.data`, `z.infer<typeof InvoiceSchema>`).
 
-Also met in this project (step 1, subscriber counts): `from mailroom import ...` to use functions from another file, and `sys.argv` for the words typed after the command. Dates step: `date - timedelta(...)`, `date.today()` (command line only), `.month` and `.weekday()` (0 is Monday). Tests step: plain pytest test functions (`def test_...() -> None:` holding an `assert`), run with `uv run pytest`. Issue-check step: `"text" in other_text` to find text inside text, `+` to join two lists, and `sys.exit(0)` / `sys.exit(1)` to set the exit code (the program stops on that line).
+Also met in this project (step 1, subscriber counts): `from mailroom import ...` to use functions from another file, and `sys.argv` for the words typed after the command. Dates step: `date - timedelta(...)`, `date.today()` (command line only), `.month` and `.weekday()` (0 is Monday). Tests step: plain pytest test functions (`def test_...() -> None:` holding an `assert`), run with `uv run pytest`. Issue-check step: `"text" in other_text` to find text inside text, `+` to join two lists, and `sys.exit(0)` / `sys.exit(1)` to set the exit code (the program stops on that line). Import step: Pydantic as a project package, `Field(pattern="@")` and `Field(min_length=1)`, and `try` / `except ValidationError as error:` with `error.errors()` to collect each problem.
 
-Not learned yet, so each one is "something new": `pathlib` / `Path` / `read_text` beyond recognizing the one line, `open()` and `with`, the `csv` module, `try` / `except` and `raise` (13.10 only reads errors, 13.11 only shows `pytest.raises`, and 14.4 only shows `try` / `except ValidationError` in an example; none teaches handling or raising them), Pydantic beyond the 14.4 pieces (`BaseModel`, `Field(ge=...)`, `model_validate`, `ValidationError`; other `Field` rules and validators are not learned, and Pydantic is not a project dependency yet, so adding it is a new package), `pytest.raises` beyond recognizing it (13.11 only shows it), `-> None` beyond test functions, `main` and `__init__`, `break` / `continue`, default parameter values, docstrings, inheritance beyond reading the one line (14.3 says to prefer composition; 14.4's `class InvoiceModel(BaseModel)` is the same one-line pattern). The starter code already uses `-> None`, `import` and a pytest test function; treat them as new the first time they matter.
+Not learned yet, so each one is "something new": `pathlib` / `Path` / `read_text` beyond recognizing the one line, `open()` and `with`, the `csv` module, `try` / `except` and `raise` (13.10 only reads errors, 13.11 only shows `pytest.raises`, and 14.4 only shows `try` / `except ValidationError` in an example; none teaches handling or raising them), Pydantic beyond the 14.4 pieces (`BaseModel`, `Field(ge=...)`, `model_validate`, `ValidationError`; other `Field` rules and validators are not learned, beyond `pattern` and `min_length`), `pytest.raises` beyond recognizing it (13.11 only shows it), `-> None` beyond test functions, `main` and `__init__`, `break` / `continue`, default parameter values, docstrings, inheritance beyond reading the one line (14.3 says to prefer composition; 14.4's `class InvoiceModel(BaseModel)` is the same one-line pattern). The starter code already uses `-> None`, `import` and a pytest test function; treat them as new the first time they matter.
 
 ## Commands
 
@@ -70,6 +73,7 @@ uv sync                                   # create .venv and install dependencie
 uv run mailroom subscribers               # run the CLI (entry point: mailroom.commands:main)
 uv run mailroom next-send --run-date 2026-11-20
 uv run mailroom check issues/issue-01.md  # prints OK (exit 0) or each problem (exit 1)
+uv run mailroom import data/new-signups.csv  # each row: accepted, or rejected with reasons
 uv run pytest                             # run all tests
 uv run pytest tests/test_main.py::test_main_prints_greeting   # run one test
 uv add <pkg>                              # add a runtime dependency
@@ -81,14 +85,14 @@ No type checker, linter or formatter is configured yet.
 ## Layout
 
 - `src/mailroom/` is the package (src layout, built with `uv_build`), one module per job:
-  - `subscribers.py`: reading and counting subscribers (`GROUPS`, the `Subscriber` dataclass, `parse_subscribers`, `read_subscribers` returning `list[Subscriber]`, `count_total`, `count_in_group`, `count_joined_since`).
+  - `subscribers.py`: reading and counting subscribers (`Group`, `GROUPS`, the `Subscriber` Pydantic model, `split_rows`, `parse_subscribers`, `import_results` and `read_import` returning each row's problems, `read_subscribers` returning `list[Subscriber]`, `count_total`, `count_in_group`, `count_joined_since`).
   - `dates.py`: the next send date (`next_send`).
   - `issue.py`: the `Issue` class (`subject` and `preview`, `None` when the line is missing; `body`; `links`; `personalize(first_name)`), `parse_issue` and `read_issue` returning an `Issue`.
   - `checks.py`: the five rules (`check_subject`, `check_preview`, `check_greeting`, `check_link`, `check_footer`) and `check_issue`, each taking an `Issue`.
   - `commands.py`: the command line (`main`, `read_run_date`). The only module that prints or reads `sys.argv` and today's date.
   - `__init__.py`: only a comment listing the modules.
 - The `mailroom` console script in `pyproject.toml` points at `mailroom.commands:main`.
-- `tests/` holds pytest tests. They import from the module that holds the function, like `from mailroom.checks import check_subject`. pytest is the only dev dependency.
+- `tests/` holds pytest tests. They import from the module that holds the function, like `from mailroom.checks import check_subject`. Pydantic is the only runtime dependency; pytest is the only dev dependency.
 - `uv.lock` is committed; update it through `uv add` / `uv sync`, not by hand.
 - `.venv` is not shared between machines; run `uv sync` to create it.
 

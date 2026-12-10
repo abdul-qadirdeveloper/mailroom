@@ -14,8 +14,8 @@ def test_maria_is_accepted() -> None:
     assert read_results()["Maria Lopez"] == [], "expected Maria to be accepted"
 
 
-def test_hana_is_accepted() -> None:
-    assert read_results()["Hana Sato"] == [], "expected Hana to be accepted"
+def test_hana_is_rejected_wrong_date_format() -> None:
+    assert read_results()["Hana Sato"] != [], "expected Hana to be rejected (date 21/10/2026)"
 
 
 def test_ines_is_accepted() -> None:
@@ -38,5 +38,5 @@ def test_sara_is_rejected_unknown_group() -> None:
     assert read_results()["Sara Ali"] != [], "expected Sara to be rejected"
 
 
-def test_tom_is_rejected_joined_in_the_future() -> None:
-    assert read_results()["Tom Lee"] != [], "expected Tom to be rejected"
+def test_tom_is_accepted_future_dates_allowed_for_now() -> None:
+    assert read_results()["Tom Lee"] == [], "expected Tom to be accepted (future dates allowed for now)"
