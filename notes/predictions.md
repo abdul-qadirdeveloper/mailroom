@@ -179,3 +179,11 @@ It will accept Maria, Hana and Ines, and will reject:
 2. Lena, because of no consent.
 3. Kofi and Sara, because not from existing groups.
 4. Tom, because of joined date, which is in future.
+
+## Which rule lives inside the model (prediction, nothing built yet)
+
+The problem. Two accepted rows are wrong for us: Sara's address is real-looking but not ours, and Tom joined after the run date.
+
+### Prediction
+
+No email address should be real, therefore, it should live inside the model, whereas joining date after run date is the one that is measured while running the loader.
