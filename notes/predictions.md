@@ -164,3 +164,11 @@ The move I chose was different: `main` went into its own `commands.py` too, and 
 `Subscriber(first_name='Ayesha', last_name='Khan', email='ayesha.khan@example.com', group='health-curious', joined_on='2026-09-14', consent='waitlist form')`
 
 A plain class with only `__init__` (lesson 14.3) would not show the fields, only something like `<mailroom.subscribers.Subscriber object at 0x...>`.
+
+## Checking subscriber rows with a model (prediction, nothing built yet)
+
+A model (lesson 14.4) checks each field's shape before a row becomes a subscriber.
+
+### Prediction
+
+A model checks each field's shape: an email address looks like one, the group is one of three names, the date is a real date, consent is not empty. 3 of the 8 rows it will accept.
