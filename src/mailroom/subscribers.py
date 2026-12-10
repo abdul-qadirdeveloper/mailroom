@@ -12,7 +12,7 @@ class Subscriber(BaseModel):
     # the schema: every row from outside must pass these rules before any code uses it
     first_name: str
     last_name: str
-    email: str = Field(pattern="@")  # must contain an @
+    email: str = Field(pattern=r"@example\.com$")  # must end in @example.com
     group: Group  # one of our three groups
     joined_on: date  # a real date, written YYYY-MM-DD
     consent: str = Field(min_length=1)  # not empty
@@ -45,14 +45,19 @@ def parse_subscribers(text: str) -> list[Subscriber]:
     return subscribers
 
 
-def import_results(text: str) -> dict[str, list[str]]:
-    # each row's full name and its problems; [] means the model accepted the row
+def import_results(text: str, run_date: date) -> dict[str, list[str]]:
+    # each row's full name and its problems; [] means the row was accepted
+    # the model checks each row on its own; the loader then checks what the row
+    # cannot know by itself: a join date after the run date is refused
     results: dict[str, list[str]] = {}
     for row in split_rows(text):
         name = row["first_name"] + " " + row["last_name"]
         try:
-            Subscriber.model_validate(row)
-            results[name] = []
+            subscriber = Subscriber.model_validate(row)
+            if subscriber.joined_on > run_date:
+                results[name] = ["joined_on: after the run date"]
+            else:
+                results[name] = []
         except ValidationError as error:
             problems: list[str] = []
             for problem in error.errors():
@@ -61,8 +66,8 @@ def import_results(text: str) -> dict[str, list[str]]:
     return results
 
 
-def read_import(path: str) -> dict[str, list[str]]:
-    return import_results(Path(path).read_text(encoding="utf-8"))
+def read_import(path: str, run_date: date) -> dict[str, list[str]]:
+    return import_results(Path(path).read_text(encoding="utf-8"), run_date)
 
 
 def read_subscribers() -> list[Subscriber]:

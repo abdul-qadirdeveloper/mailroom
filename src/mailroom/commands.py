@@ -63,9 +63,9 @@ def main() -> None:
 
     if command == "import":
         if len(sys.argv) < 3:
-            print("Usage: mailroom import <file>")
+            print("Usage: mailroom import <file> [--run-date YYYY-MM-DD]")
             sys.exit(1)
-        results = read_import(sys.argv[2])
+        results = read_import(sys.argv[2], read_run_date())
         for name in results:
             if results[name] == []:
                 print(name + ": accepted")
