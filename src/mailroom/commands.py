@@ -1,5 +1,7 @@
+import asyncio
 import os
 import sys
+import time
 from datetime import date
 
 import httpx
@@ -13,6 +15,7 @@ from mailroom.mail_server import (
     not_running_message,
     post_email,
     refused_message,
+    send_plan,
     send_problems,
     unknown_id_message,
 )
@@ -112,10 +115,7 @@ def main() -> None:
 
     if command == "send":
         if len(sys.argv) < 3:
-            print("Usage: mailroom send <issue file> --dry-run [--run-date YYYY-MM-DD]")
-            sys.exit(1)
-        if "--dry-run" not in sys.argv:
-            print("Nothing can be sent yet: add --dry-run to write outbox/plan.json instead.")
+            print("Usage: mailroom send <issue file> [--dry-run] [--run-date YYYY-MM-DD] [--latency 0.3] [--at-once 5]")
             sys.exit(1)
         path = sys.argv[2]
         try:
@@ -141,9 +141,53 @@ def main() -> None:
                     print("Row " + str(row.number) + ", " + row.name + ": left out")
                     for problem in row.problems:
                         print("  " + problem)
-        write_plan(plan, "outbox/plan.json")
-        print("Wrote " + str(len(plan.emails)) + " emails to outbox/plan.json, run date " + str(run_date) + ".")
-        sys.exit(0)
+        if "--dry-run" in sys.argv:
+            write_plan(plan, "outbox/plan.json")
+            print("Wrote " + str(len(plan.emails)) + " emails to outbox/plan.json, run date " + str(run_date) + ".")
+            sys.exit(0)
+
+        # Optional: --latency 0.3 (seconds to wait before each request) --at-once 5 (one by one without it)
+        latency = 0.0
+        at_once = 1
+        i = 3
+        while i < len(sys.argv) - 1:
+            if sys.argv[i] == "--latency":
+                latency = float(sys.argv[i + 1])
+            if sys.argv[i] == "--at-once":
+                at_once = int(sys.argv[i + 1])
+            i = i + 1
+        # the address and the key come from the environment; sending works only against localhost
+        url = os.environ.get("RESEND_API_URL", DEFAULT_API_URL)
+        key = os.environ.get("RESEND_API_KEY", DEFAULT_API_KEY)
+        refusals: list[str] = []
+        for email in plan.emails:
+            for refusal in send_problems(url, email["to"]):
+                if refusal not in refusals:
+                    refusals = refusals + [refusal]
+        if refusals != []:
+            for refusal in refusals:
+                print(refusal)
+            sys.exit(2)
+        start = time.perf_counter()
+        try:
+            results = asyncio.run(send_plan(url, key, latency, plan.emails, at_once))
+        except httpx.ConnectError:
+            print(not_running_message(url))
+            sys.exit(2)
+        seconds = round(time.perf_counter() - start, 1)
+        # every email is reported in the plan's order; a refused one is never retried
+        sent = 0
+        for result in results:
+            if result.status_code == 200:
+                sent = sent + 1
+                print("Sent to " + result.to + ": 200 " + result.detail)
+            else:
+                print("Not sent to " + result.to + ": " + str(result.status_code) + " " + result.detail)
+        if sent == len(results):
+            print("Sent " + str(sent) + " emails in " + str(seconds) + " seconds.")
+            sys.exit(0)
+        print("Sent " + str(sent) + " of " + str(len(results)) + " emails in " + str(seconds) + " seconds.")
+        sys.exit(1)
 
     if command == "send-one":
         to = ""
