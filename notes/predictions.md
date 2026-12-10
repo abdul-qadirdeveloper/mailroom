@@ -242,3 +242,14 @@ The problem. Real servers take time, and the program waits for each answer. The 
 | --- | --- |
 | 24 emails one by one | 7.2 seconds for 24 emails one by one. |
 | 24 emails, five at a time | if 5 at a time,  1.5 seconds. |
+
+## What the email SDK does for you (prediction, nothing built yet)
+
+The problem. The email company publishes a Python library, an SDK. What does it do for you, and what does it leave to you? If the server does not answer, will the SDK try again? How long will it wait?
+
+### Prediction
+
+| Question | Prediction |
+| --- | --- |
+| If the server does not answer, will the SDK try again? | if the server doesn't answer SDK will not retry. |
+| How long will it wait? | it will wait by default 5-30 seconds. |
