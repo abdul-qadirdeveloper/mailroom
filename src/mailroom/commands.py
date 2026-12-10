@@ -22,6 +22,7 @@ from mailroom.mail_server import (
 from mailroom.retrying import issue_name
 from mailroom.settings import DEFAULT_API_KEY, DEFAULT_API_URL, DEFAULT_TIMEOUT
 from mailroom.plan import make_plan, write_plan
+from mailroom.report import make_sent, read_sent, report_lines, write_sent
 from mailroom.subscribers import (
     GROUPS,
     count_in_group,
@@ -126,6 +127,7 @@ def main() -> None:
             sys.exit(2)
         run_date = read_run_date()
         result = import_subscribers(read_file("data/subscribers.csv"), run_date)
+        subscribers = result.subscribers
         # the issue is checked first: a failing issue writes no plan
         plan = make_plan(issue, result.subscribers, run_date)
         if plan.problems != []:
@@ -188,6 +190,8 @@ def main() -> None:
         if reached == 0:
             print(not_running_message(url))
             sys.exit(2)
+        # what happened to every email is kept for `mailroom report`, replacing the last send's file
+        write_sent(make_sent(results, subscribers), "outbox/sent.json")
         # every email is reported in the plan's order, with its tries when it took more than one
         sent = 0
         for result in results:
@@ -263,5 +267,19 @@ def main() -> None:
         print("Email status:", check.json()["status"])
         sys.exit(0)
 
-    if command != "next-send" and command != "subscribers" and command != "check" and command != "import" and command != "send" and command != "send-one":
+    if command == "report":
+        # reads what the last real send kept in outbox/sent.json
+        try:
+            emails = read_sent("outbox/sent.json")
+        except FileNotFoundError:
+            print("Cannot report: no outbox/sent.json yet. Run mailroom send first.")
+            sys.exit(2)
+        lines = report_lines(emails)
+        for line in lines:
+            print(line)
+        if "No failures." in lines:
+            sys.exit(0)
+        sys.exit(1)
+
+    if command != "next-send" and command != "subscribers" and command != "check" and command != "import" and command != "send" and command != "send-one" and command != "report":
         print("Hello from mailroom!")
