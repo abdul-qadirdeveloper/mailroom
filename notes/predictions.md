@@ -253,3 +253,11 @@ The problem. The email company publishes a Python library, an SDK. What does it 
 | --- | --- |
 | If the server does not answer, will the SDK try again? | if the server doesn't answer SDK will not retry. |
 | How long will it wait? | it will wait by default 5-30 seconds. |
+
+## Which files the report command touches (prediction, nothing built yet)
+
+The problem. Committing straight to main means nobody looks before a change lands. A pull request is a change offered for review. Which files will the new report command touch? Write the list.
+
+### Prediction
+
+I am not sure.
