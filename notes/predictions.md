@@ -187,3 +187,17 @@ The problem. Two accepted rows are wrong for us: Sara's address is real-looking 
 ### Prediction
 
 No email address should be real, therefore, it should live inside the model, whereas joining date after run date is the one that is measured while running the loader.
+
+## Stop everything or report and carry on (prediction, nothing built yet)
+
+The problem. In step 3 one bad date stopped everything. A real list has thousands of rows, and the person fixing them wants every problem at once, with its row.
+
+### Prediction
+
+| Problem | Sort |
+| --- | --- |
+| no file | stop everything |
+| wrong columns | stop everything |
+| a bad date in one row | report and carry on |
+| a Gmail address | report and carry on |
+| an issue with two links | report and carry on |
