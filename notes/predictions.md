@@ -172,3 +172,10 @@ A model (lesson 14.4) checks each field's shape before a row becomes a subscribe
 ### Prediction
 
 A model checks each field's shape: an email address looks like one, the group is one of three names, the date is a real date, consent is not empty. 3 of the 8 rows it will accept.
+
+It will accept Maria, Hana and Ines, and will reject:
+
+1. Omar, because no email and not from existing groups.
+2. Lena, because of no consent.
+3. Kofi and Sara, because not from existing groups.
+4. Tom, because of joined date, which is in future.
