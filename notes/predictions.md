@@ -231,3 +231,14 @@ The problem. A request can fail in different ways, and each needs a different an
 | No subject | 422 validation error from the API |
 | Id doesn't exists | 404 |
 | server off | connection error |
+
+## How long the sends take (prediction, nothing built yet)
+
+The problem. Real servers take time, and the program waits for each answer. The practice server answers at once, so Mailroom gets --latency, a wait before each request that stands in for the internet. With 0.3 seconds per request, how long for 24 emails one by one? And five at a time?
+
+### Prediction
+
+| Case | Prediction |
+| --- | --- |
+| 24 emails one by one | 7.2 seconds for 24 emails one by one. |
+| 24 emails, five at a time | if 5 at a time,  1.5 seconds. |
