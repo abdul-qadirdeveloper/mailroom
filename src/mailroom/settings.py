@@ -11,3 +11,8 @@ DEFAULT_API_KEY = "re_practice"
 
 # How to start the practice server (run in the mailroom folder)
 START_COMMAND = "npx emulate@0.12.3 start --service resend"
+
+# Retrying a send: at most 3 tries, waiting 0.5 then 1 second between them
+RETRY_WAITS = [0.5, 1.0]
+# seconds one try may take before it is stopped (--timeout changes it)
+DEFAULT_TIMEOUT = 5.0

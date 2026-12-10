@@ -19,7 +19,8 @@ from mailroom.mail_server import (
     send_problems,
     unknown_id_message,
 )
-from mailroom.settings import DEFAULT_API_KEY, DEFAULT_API_URL
+from mailroom.retrying import issue_name
+from mailroom.settings import DEFAULT_API_KEY, DEFAULT_API_URL, DEFAULT_TIMEOUT
 from mailroom.plan import make_plan, write_plan
 from mailroom.subscribers import (
     GROUPS,
@@ -115,7 +116,7 @@ def main() -> None:
 
     if command == "send":
         if len(sys.argv) < 3:
-            print("Usage: mailroom send <issue file> [--dry-run] [--run-date YYYY-MM-DD] [--latency 0.3] [--at-once 5]")
+            print("Usage: mailroom send <issue file> [--dry-run] [--run-date YYYY-MM-DD] [--latency 0.3] [--at-once 5] [--timeout 5]")
             sys.exit(1)
         path = sys.argv[2]
         try:
@@ -147,14 +148,18 @@ def main() -> None:
             sys.exit(0)
 
         # Optional: --latency 0.3 (seconds to wait before each request) --at-once 5 (one by one without it)
+        # --timeout 5 (seconds one try may take)
         latency = 0.0
         at_once = 1
+        timeout = DEFAULT_TIMEOUT
         i = 3
         while i < len(sys.argv) - 1:
             if sys.argv[i] == "--latency":
                 latency = float(sys.argv[i + 1])
             if sys.argv[i] == "--at-once":
                 at_once = int(sys.argv[i + 1])
+            if sys.argv[i] == "--timeout":
+                timeout = float(sys.argv[i + 1])
             i = i + 1
         # the address and the key come from the environment; sending works only against localhost
         url = os.environ.get("RESEND_API_URL", DEFAULT_API_URL)
@@ -170,12 +175,20 @@ def main() -> None:
             sys.exit(2)
         start = time.perf_counter()
         try:
-            results = asyncio.run(send_plan(url, key, latency, plan.emails, at_once))
+            results = asyncio.run(send_plan(url, key, latency, plan.emails, at_once, issue_name(path), timeout))
         except httpx.ConnectError:
             print(not_running_message(url))
             sys.exit(2)
         seconds = round(time.perf_counter() - start, 1)
-        # every email is reported in the plan's order; a refused one is never retried
+        # no email reached the server at all, even after retries: the server is not running
+        reached = 0
+        for result in results:
+            if not result.detail.startswith("no connection"):
+                reached = reached + 1
+        if reached == 0:
+            print(not_running_message(url))
+            sys.exit(2)
+        # every email is reported in the plan's order, with its tries when it took more than one
         sent = 0
         for result in results:
             if result.status_code == 200:

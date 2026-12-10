@@ -4,8 +4,9 @@ import httpx
 
 from mailroom.issue import Issue
 from mailroom.plan import fill_text
+from mailroom.retrying import NO_ANSWER, RetryingSender, idempotency_key
 from mailroom.sending import Sent, send_all
-from mailroom.settings import FROM_ADDRESS, START_COMMAND
+from mailroom.settings import FROM_ADDRESS, RETRY_WAITS, START_COMMAND
 
 # the practice sends greet the reader with this name
 PRACTICE_FIRST_NAME = "test"
@@ -57,32 +58,44 @@ def get_email(url: str, key: str, email_id: str) -> httpx.Response:
 
 class MailServer:
     # sends the plan's emails over one async client, waiting the latency before each request
-    def __init__(self, client: httpx.AsyncClient, url: str, key: str, latency: float) -> None:
+    def __init__(self, client: httpx.AsyncClient, url: str, key: str, latency: float, issue: str) -> None:
         self.client = client
         self.url = url
         self.key = key
         self.latency = latency
+        # the issue's name, for each email's idempotency key
+        self.issue = issue
 
     async def send(self, email: dict[str, str]) -> Sent:
         # the latency stands in for the internet: the practice server answers at once
         await asyncio.sleep(self.latency)
         body = {"from": FROM_ADDRESS, "to": email["to"], "subject": email["subject"], "text": email["text"]}
-        response = await self.client.post(self.url + "/emails", json=body, headers=auth_header(self.key))
+        headers = auth_header(self.key)
+        # the same key on a retry (or a second run) means the server sends this email only once
+        headers["Idempotency-Key"] = idempotency_key(self.issue, email["to"])
+        try:
+            response = await self.client.post(self.url + "/emails", json=body, headers=headers)
+        except httpx.ConnectError:
+            return Sent(email["to"], NO_ANSWER, "no connection")
         if response.status_code == 200:
             return Sent(email["to"], 200, response.json()["id"])
-        if response.status_code == 422:
-            return Sent(email["to"], 422, response.json()["message"])
+        # 422: the email is wrong; 409: its key was already used for a different email
+        if response.status_code == 422 or response.status_code == 409:
+            return Sent(email["to"], response.status_code, response.json()["message"])
         return Sent(email["to"], response.status_code, response.text)
 
 
-async def send_plan(url: str, key: str, latency: float, emails: list[dict[str, str]], at_once: int) -> list[Sent]:
-    # one client for the whole run; a refused email (4xx) is reported, never retried
+async def send_plan(
+    url: str, key: str, latency: float, emails: list[dict[str, str]], at_once: int, issue: str, timeout: float
+) -> list[Sent]:
+    # one client for the whole run; each email is retried only when it can succeed later
     async with httpx.AsyncClient() as client:
-        server = MailServer(client, url, key, latency)
-        return await send_all(emails, server.send, at_once)
+        server = MailServer(client, url, key, latency, issue)
+        sender = RetryingSender(server.send, RETRY_WAITS, asyncio.sleep, timeout)
+        return await send_all(emails, sender.send, at_once)
 
 
-# Each failure is handled on purpose. A 4xx is never retried: the same request would fail again.
+# Each failure is handled on purpose. A 4xx other than 429 is never retried: the same request would fail again.
 
 
 def refused_message(status_code: int, server_message: str) -> str:
