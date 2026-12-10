@@ -28,6 +28,7 @@ Step 2 is done too: `uv run mailroom check <issue file>` checks an issue against
 - I decide the test cases and their answers. Never change an expected answer to make a test pass.
 - Never read today's date inside the logic. Pass the run date in as a parameter. Only the command line may read today's date (as the default when `--run-date` is not given).
 - One module per job. A new function goes in the module whose job it belongs to; a new job gets its own module.
+- Pass `Subscriber` and `Issue` objects around, never raw rows or raw text. Raw text is turned into objects once, where it enters the program (`parse_subscribers`, `parse_issue`).
 - Only the commands module (`commands.py`) prints. Every other module returns values and never calls `print`.
 - When something breaks, show me the full error (the whole traceback, exactly as printed) before changing anything.
 
@@ -79,10 +80,10 @@ No type checker, linter or formatter is configured yet.
 ## Layout
 
 - `src/mailroom/` is the package (src layout, built with `uv_build`), one module per job:
-  - `subscribers.py`: reading and counting subscribers (`GROUPS`, `read_subscribers`, `count_total`, `count_in_group`, `count_joined_since`).
+  - `subscribers.py`: reading and counting subscribers (`GROUPS`, the `Subscriber` dataclass, `parse_subscribers`, `read_subscribers` returning `list[Subscriber]`, `count_total`, `count_in_group`, `count_joined_since`).
   - `dates.py`: the next send date (`next_send`).
-  - `issue.py`: reading an issue file (`read_issue`).
-  - `checks.py`: the five rules (`check_subject`, `check_preview`, `check_greeting`, `check_link`, `check_footer`) and `check_issue`.
+  - `issue.py`: the `Issue` class (`subject` and `preview`, `None` when the line is missing; `body`; `links`; `personalize(first_name)`), `parse_issue` and `read_issue` returning an `Issue`.
+  - `checks.py`: the five rules (`check_subject`, `check_preview`, `check_greeting`, `check_link`, `check_footer`) and `check_issue`, each taking an `Issue`.
   - `commands.py`: the command line (`main`, `read_run_date`). The only module that prints or reads `sys.argv` and today's date.
   - `__init__.py`: only a comment listing the modules.
 - The `mailroom` console script in `pyproject.toml` points at `mailroom.commands:main`.

@@ -152,3 +152,15 @@ How it will look: pytest loads every test file before it runs any test. When a f
 ### What happened
 
 The move I chose was different: `main` went into its own `commands.py` too, and `__init__.py` kept only a comment. So nothing was left at the top level of `__init__.py`, and **all 10 files** failed with `ImportError` (`Interrupted: 10 errors during collection`), not 5. The reason was the one predicted: the import line, not a wrong answer. I used fix 1 (only the import lines changed), and all 27 passed.
+
+## Printing a subscriber (prediction, nothing built yet)
+
+`subscriber` is one instance of a `Subscriber` class, made with `@dataclass(frozen=True)` (lesson 14.2), one field per column in `data/subscribers.csv`.
+
+### Prediction
+
+`print(subscriber)` will show the class name and the instance's field values, for example for the first row:
+
+`Subscriber(first_name='Ayesha', last_name='Khan', email='ayesha.khan@example.com', group='health-curious', joined_on='2026-09-14', consent='waitlist form')`
+
+A plain class with only `__init__` (lesson 14.3) would not show the fields, only something like `<mailroom.subscribers.Subscriber object at 0x...>`.

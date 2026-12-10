@@ -27,10 +27,10 @@ def main() -> None:
         print("Next send:", next_send(read_run_date()))
 
     if command == "subscribers":
-        text = read_subscribers()
-        print("Total:", count_total(text))
+        subscribers = read_subscribers()
+        print("Total:", count_total(subscribers))
         for group in GROUPS:
-            print(group + ":", count_in_group(text, group))
+            print(group + ":", count_in_group(subscribers, group))
 
         # Optional: --since-days 30 --run-date 2026-11-20
         since_days = 0
@@ -40,7 +40,7 @@ def main() -> None:
                 since_days = int(sys.argv[i + 1])
             i = i + 1
         if since_days > 0:
-            print("Joined in the last", since_days, "days:", count_joined_since(text, read_run_date(), since_days))
+            print("Joined in the last", since_days, "days:", count_joined_since(subscribers, read_run_date(), since_days))
 
     if command == "check":
         if len(sys.argv) < 3:

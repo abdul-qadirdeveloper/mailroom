@@ -1,4 +1,5 @@
 from mailroom.checks import check_issue
+from mailroom.issue import parse_issue
 
 # check_issue runs all five rules and returns every problem, in rule order.
 
@@ -16,7 +17,7 @@ def test_issue_with_two_problems_returns_both_in_rule_order() -> None:
         "\n"
         "You're getting this because you joined the YoYo40+ waitlist. YoYo40+, {{company_address}} · \n"
     )
-    assert check_issue(issue) == [
+    assert check_issue(parse_issue(issue)) == [
         "Problem: subject is 51 characters, the limit is 50",
         "Problem: no Unsubscribe line",
     ], "expected the subject problem, then the footer problem"
