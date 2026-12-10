@@ -79,11 +79,12 @@ uv run mailroom check issues/issue-01.md  # prints OK (exit 0) or each problem (
 uv run mailroom import data/new-signups.csv --run-date 2026-12-10  # every row with its number; exit 0 all good, 1 some rejected, 2 stopped
 uv run pytest                             # run all tests
 uv run pytest tests/test_main.py::test_main_prints_greeting   # run one test
+uv run pyright                            # type-check the code (standard mode)
 uv add <pkg>                              # add a runtime dependency
 uv add --dev <pkg>                        # add a dev-only dependency
 ```
 
-No type checker, linter or formatter is configured yet.
+Pyright is the type checker (a dev dependency, default standard mode, not strict). No linter or formatter is configured yet.
 
 ## Layout
 
@@ -95,7 +96,7 @@ No type checker, linter or formatter is configured yet.
   - `commands.py`: the command line (`main`, `read_run_date`). The only module that prints or reads `sys.argv` and today's date.
   - `__init__.py`: only a comment listing the modules.
 - The `mailroom` console script in `pyproject.toml` points at `mailroom.commands:main`.
-- `tests/` holds pytest tests. They import from the module that holds the function, like `from mailroom.checks import check_subject`. Pydantic is the only runtime dependency; pytest is the only dev dependency.
+- `tests/` holds pytest tests. They import from the module that holds the function, like `from mailroom.checks import check_subject`. Pydantic is the only runtime dependency; pytest and pyright are the dev dependencies.
 - `uv.lock` is committed; update it through `uv add` / `uv sync`, not by hand.
 - `.venv` is not shared between machines; run `uv sync` to create it.
 
