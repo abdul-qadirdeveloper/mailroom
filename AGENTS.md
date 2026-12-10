@@ -42,7 +42,8 @@ Step 3 has started: `uv run mailroom send <issue> --dry-run [--run-date YYYY-MM-
 - Pass `Subscriber` and `Issue` objects around, never raw rows or raw text. Raw text is turned into objects once, where it enters the program (`parse_subscribers`, `parse_issue`).
 - The mail server's address and key come from the environment: `RESEND_API_URL` and `RESEND_API_KEY` (read with `os.environ.get`, defaulting to `http://localhost:4000` and `re_practice`). Never write a real key in code, tests or commits.
 - Sending works only against localhost. `send_problems` refuses any other address and any recipient not at `@example.com` or `@resend.dev`.
-- Handle each status on purpose. Never retry a 4xx.
+- Handle each status on purpose. Retry only what can succeed later: no connection, a timeout, a 429 or a 5xx, at most 3 tries with growing waits. Never retry any other 4xx.
+- Every send has an idempotency key (the `Idempotency-Key` header), made from the issue and the recipient, so a retry or a second run never sends the same email twice.
 - Send with a limit on how many at once (`--at-once`, never more than that many requests waiting together), and keep the results in the plan's order.
 - Only the commands module (`commands.py`) prints. Every other module returns values and never calls `print`.
 - When something breaks, show me the full error (the whole traceback, exactly as printed) before changing anything.
