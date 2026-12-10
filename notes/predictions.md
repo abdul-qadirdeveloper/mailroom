@@ -201,3 +201,13 @@ The problem. In step 3 one bad date stopped everything. A real list has thousand
 | a bad date in one row | report and carry on |
 | a Gmail address | report and carry on |
 | an issue with two links | report and carry on |
+
+## What would go out, in a file (prediction, nothing built yet)
+
+The problem. Before anything is sent, you want to see exactly what would go out, in a file both people and programs can read. JSON has no dates. How will the run date look in the file? And what should fill {{company_address}} and {{unsubscribe_url}}?
+
+### Prediction
+
+a parameter will say the run that otherwise date of the day when ran, will be used.
+
+company address will be same for all customers, and therefore, will be provided once explicitly either via some company settings etc
