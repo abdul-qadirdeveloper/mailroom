@@ -211,3 +211,11 @@ The problem. Before anything is sent, you want to see exactly what would go out,
 a parameter will say the run that otherwise date of the day when ran, will be used.
 
 company address will be same for all customers, and therefore, will be provided once explicitly either via some company settings etc
+
+## What the server sends back for a good email (prediction, nothing built yet)
+
+The problem. Time to send, to the practice server on your own computer. It speaks the same REST API as the real email service. What will the server send back for a good email: which status code, and what in the body?
+
+### Prediction
+
+status code = 200 and success in the body.
