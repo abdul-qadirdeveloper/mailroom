@@ -1,3 +1,10 @@
 # Fixed values that are the same for every subscriber
 COMPANY_ADDRESS = "12 Leaf Lane, Portland, OR 97201"
 UNSUBSCRIBE_URL = "https://yoyo40plus.example/unsubscribe"
+
+# Every email comes from Resend's test sender
+FROM_ADDRESS = "onboarding@resend.dev"
+
+# Used when RESEND_API_URL and RESEND_API_KEY are not set in the environment
+DEFAULT_API_URL = "http://localhost:4000"
+DEFAULT_API_KEY = "re_practice"

@@ -1,9 +1,14 @@
+import os
 import sys
 from datetime import date
+
+import httpx
 
 from mailroom.checks import check_issue
 from mailroom.dates import next_send
 from mailroom.issue import read_issue
+from mailroom.mail_server import email_body, get_email, post_email, send_problems
+from mailroom.settings import DEFAULT_API_KEY, DEFAULT_API_URL
 from mailroom.plan import make_plan, write_plan
 from mailroom.subscribers import (
     GROUPS,
@@ -132,5 +137,55 @@ def main() -> None:
         print("Wrote " + str(len(plan.emails)) + " emails to outbox/plan.json, run date " + str(run_date) + ".")
         sys.exit(0)
 
-    if command != "next-send" and command != "subscribers" and command != "check" and command != "import" and command != "send":
+    if command == "send-one":
+        to = ""
+        i = 3
+        while i < len(sys.argv) - 1:
+            if sys.argv[i] == "--to":
+                to = sys.argv[i + 1]
+            i = i + 1
+        if len(sys.argv) < 3 or to == "":
+            print("Usage: mailroom send-one <issue file> --to <address>")
+            sys.exit(1)
+        path = sys.argv[2]
+        try:
+            issue = read_issue(path)
+        except FileNotFoundError:
+            print("Cannot send " + path + ": no such file.")
+            sys.exit(2)
+        # the issue is checked first: a failing issue is not sent
+        problems = check_issue(issue)
+        if problems != []:
+            for problem in problems:
+                print(problem)
+            print("Not sent.")
+            sys.exit(1)
+        # the address and the key come from the environment; sending works only against localhost
+        url = os.environ.get("RESEND_API_URL", DEFAULT_API_URL)
+        key = os.environ.get("RESEND_API_KEY", DEFAULT_API_KEY)
+        refusals = send_problems(url, to)
+        if refusals != []:
+            for refusal in refusals:
+                print(refusal)
+            sys.exit(2)
+        try:
+            response = post_email(url, key, email_body(issue, to))
+        except httpx.ConnectError:
+            print("Cannot reach " + url + ": is the practice server running?")
+            sys.exit(2)
+        print("Status code:", response.status_code)
+        if response.status_code != 200:
+            print(response.text)
+            sys.exit(1)
+        email_id = response.json()["id"]
+        print("Id:", email_id)
+        # read the email back to see what the server did with it
+        check = get_email(url, key, email_id)
+        if check.status_code != 200:
+            print("Could not read the email back: status code", check.status_code)
+            sys.exit(1)
+        print("Email status:", check.json()["status"])
+        sys.exit(0)
+
+    if command != "next-send" and command != "subscribers" and command != "check" and command != "import" and command != "send" and command != "send-one":
         print("Hello from mailroom!")

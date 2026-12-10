@@ -29,11 +29,16 @@ def make_plan(issue: Issue, subscribers: list[Subscriber], run_date: date) -> Pl
         subject = issue.subject
     emails: list[dict[str, str]] = []
     for subscriber in subscribers:
-        text = issue.body.replace("{{first_name}}", subscriber.first_name)
-        text = text.replace("{{company_address}}", COMPANY_ADDRESS)
-        text = text.replace("{{unsubscribe_url}}", UNSUBSCRIBE_URL)
+        text = fill_text(issue, subscriber.first_name)
         emails = emails + [{"to": subscriber.email, "subject": subject, "text": text}]
     return Plan(run_date, [], emails)
+
+
+def fill_text(issue: Issue, first_name: str) -> str:
+    # the body with every placeholder filled
+    text = issue.body.replace("{{first_name}}", first_name)
+    text = text.replace("{{company_address}}", COMPANY_ADDRESS)
+    return text.replace("{{unsubscribe_url}}", UNSUBSCRIBE_URL)
 
 
 def plan_json(plan: Plan) -> str:
