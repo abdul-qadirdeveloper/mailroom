@@ -11,3 +11,6 @@ wheels/
 
 # Test caches
 .pytest_cache/
+
+# Send plans (mailroom send --dry-run)
+outbox/

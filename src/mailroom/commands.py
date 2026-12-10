@@ -4,6 +4,7 @@ from datetime import date
 from mailroom.checks import check_issue
 from mailroom.dates import next_send
 from mailroom.issue import read_issue
+from mailroom.plan import make_plan, write_plan
 from mailroom.subscribers import (
     GROUPS,
     count_in_group,
@@ -96,5 +97,40 @@ def main() -> None:
             sys.exit(1)
         sys.exit(0)
 
-    if command != "next-send" and command != "subscribers" and command != "check" and command != "import":
+    if command == "send":
+        if len(sys.argv) < 3:
+            print("Usage: mailroom send <issue file> --dry-run [--run-date YYYY-MM-DD]")
+            sys.exit(1)
+        if "--dry-run" not in sys.argv:
+            print("Nothing can be sent yet: add --dry-run to write outbox/plan.json instead.")
+            sys.exit(1)
+        path = sys.argv[2]
+        try:
+            issue = read_issue(path)
+        except FileNotFoundError:
+            print("Cannot send " + path + ": no such file.")
+            sys.exit(2)
+        run_date = read_run_date()
+        result = import_subscribers(read_file("data/subscribers.csv"), run_date)
+        # the issue is checked first: a failing issue writes no plan
+        plan = make_plan(issue, result.subscribers, run_date)
+        if plan.problems != []:
+            for problem in plan.problems:
+                print(problem)
+            print("No plan written.")
+            sys.exit(1)
+        # a bad subscriber row is left out of the plan and reported with its row
+        for row in result.rows:
+            if row.problems != []:
+                if row.name == "":
+                    print("Row " + str(row.number) + ": left out, " + row.problems[0])
+                else:
+                    print("Row " + str(row.number) + ", " + row.name + ": left out")
+                    for problem in row.problems:
+                        print("  " + problem)
+        write_plan(plan, "outbox/plan.json")
+        print("Wrote " + str(len(plan.emails)) + " emails to outbox/plan.json, run date " + str(run_date) + ".")
+        sys.exit(0)
+
+    if command != "next-send" and command != "subscribers" and command != "check" and command != "import" and command != "send":
         print("Hello from mailroom!")
