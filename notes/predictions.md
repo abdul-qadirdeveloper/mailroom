@@ -307,3 +307,13 @@ You decide first. Which files in Mailroom could do real harm if they were wrong?
 ### Prediction
 
 files that contains the real business logic.
+
+## Why an http:// link gets through, and whose call it is (prediction, nothing built yet)
+
+The problem. Something bad will get merged one day. You need a clean way back, and a test so it never happens again.
+
+The checks will let a new issue with an http:// link through. Why? And when you add the https rule, an older test may disagree with it. Whose call is that?
+
+### Prediction
+
+to test locally, don't know who's call is that.
