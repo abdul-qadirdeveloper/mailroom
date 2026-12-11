@@ -18,3 +18,23 @@ def test_two_links_is_a_problem() -> None:
         "[Read the guide](https://yoyo40plus.example/guide)\n"
     )
     assert check_link(parse_issue(issue)) == ["Problem: found 2 links, need exactly 1"], "expected a two-links problem"
+
+
+def test_one_http_link_is_a_problem() -> None:
+    issue = "Hi {{first_name}},\n\n[Download YoYo40+](http://yoyo40plus.example/app)\n\nSee you on your walk."
+    assert check_link(parse_issue(issue)) == [
+        "Problem: link http://yoyo40plus.example/app is not https"
+    ], "expected an http problem (the count of 1 is fine)"
+
+
+def test_two_links_one_http_is_two_problems() -> None:
+    issue = (
+        "Hi {{first_name}},\n\n"
+        "[Download YoYo40+](https://yoyo40plus.example/app)\n\n"
+        "See you on your walk.\n\n"
+        "[Read the guide](http://yoyo40plus.example/guide)\n"
+    )
+    assert check_link(parse_issue(issue)) == [
+        "Problem: found 2 links, need exactly 1",
+        "Problem: link http://yoyo40plus.example/guide is not https",
+    ], "expected the count problem, then the http problem"
