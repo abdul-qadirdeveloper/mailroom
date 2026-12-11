@@ -36,13 +36,19 @@ def is_allowed_recipient(to: str) -> bool:
     return to.endswith("@example.com") or to.endswith("@resend.dev")
 
 
+def recipient_problems(to: str) -> list[str]:
+    # [] when this address may receive email; used by send and by mailroom guard
+    if is_allowed_recipient(to):
+        return []
+    return ["Refusing to send to " + to + ": only @example.com or @resend.dev."]
+
+
 def send_problems(url: str, to: str) -> list[str]:
     # [] when this email may be sent
     problems: list[str] = []
     if not is_localhost(url):
         problems = problems + ["Refusing to send: RESEND_API_URL must be localhost, not " + url + "."]
-    if not is_allowed_recipient(to):
-        problems = problems + ["Refusing to send to " + to + ": only @example.com or @resend.dev."]
+    problems = problems + recipient_problems(to)
     return problems
 
 
