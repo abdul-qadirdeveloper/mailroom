@@ -43,8 +43,9 @@ def parse_issue(text: str) -> Issue:
         body = body + line
         if i < len(lines) - 1:
             body = body + "\n"
-        if "](https://" in line:
+        if "](https://" in line or "](http://" in line:
             # [Download YoYo40+](https://yoyo40plus.example/app) -> https://yoyo40plus.example/app
+            # an http:// link is kept too, so check_link can report it
             links = links + [line.split("](")[1].split(")")[0]]
         i = i + 1
     return Issue(subject, preview, body, links)
