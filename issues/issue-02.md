@@ -16,7 +16,7 @@ It's built for busy men. 10 minutes fits on your lunch break, even on your busie
 
 The aim is simple: keep walking strong at 80, and have energy for work and family along the way.
 
-[Download YoYo40+](http://yoyo40plus.example/app)
+[Download YoYo40+](https://yoyo40plus.example/wrong)
 
 See you on your walk.
 
