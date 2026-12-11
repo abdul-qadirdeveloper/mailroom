@@ -261,3 +261,17 @@ The problem. Committing straight to main means nobody looks before a change land
 ### Prediction
 
 I am not sure.
+
+## What the tests, the type checker and a person catch (prediction, nothing built yet)
+
+The problem. "Done" is a claim. A reviewer wants proof: the tests ran, the types are clean, the real issue still passes.
+
+For the new rule below, what would the tests catch, what would the type checker catch, and what only a person?
+
+```
+rule, tests first: the preview must not repeat the subject. Open the pull request with the template filled in with the real outputs.
+```
+
+### Prediction
+
+tests catches if implementation is working and test cases are passing, type checker catches all input types are as per signature, and a person checks, PR contains what is described in PR description (changes, why, evidence).
