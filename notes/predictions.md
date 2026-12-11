@@ -287,3 +287,13 @@ You will open a pull request that only gives the issue a 56-character subject. W
 ### Prediction
 
 a workflow which is triggered by github, that runs the tests and the types and the issue checks will not let me merge, until all are passed. this is what forced check by github via workflow, and it will protect the main branch.
+
+## Which AGENTS.md rules no test can catch (prediction, nothing built yet)
+
+The problem. Checks catch what can be tested. A reviewer catches the rest, if it knows your rules.
+
+Which of your AGENTS.md rules can no test catch?
+
+### Prediction
+
+reviewer catches the issues, which are not covered by test cases, for example , architecture issues, one module per job rule, a pull request really showing its evidance etc
