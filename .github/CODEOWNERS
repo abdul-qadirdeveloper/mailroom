@@ -1,0 +1,16 @@
+# Who must approve a change to each file (lesson 15.8: risk comes from what a change touches).
+# Every line names one path and its owner. issues/, notes/, docs/ and examples/ have no owner.
+
+# Code that can email the wrong people
+/src/mailroom/sending.py      @the-investra-ai
+/src/mailroom/mail_server.py  @the-investra-ai
+/src/mailroom/retrying.py     @the-investra-ai
+/src/mailroom/plan.py         @the-investra-ai
+/src/mailroom/settings.py     @the-investra-ai
+/src/mailroom/commands.py     @the-investra-ai
+/src/mailroom/subscribers.py  @the-investra-ai
+
+# Rules about trust: the checks, the PR template, this file, the reviewer's rules and the tests
+/.github/     @the-investra-ai
+/REVIEW.md    @the-investra-ai
+/tests/       @the-investra-ai
