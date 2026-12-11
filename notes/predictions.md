@@ -275,3 +275,15 @@ rule, tests first: the preview must not repeat the subject. Open the pull reques
 ### Prediction
 
 tests catches if implementation is working and test cases are passing, type checker catches all input types are as per signature, and a person checks, PR contains what is described in PR description (changes, why, evidence).
+
+## Will GitHub let you merge it (prediction, nothing built yet)
+
+The problem. Evidence pasted by hand can be skipped. Checks that GitHub runs cannot.
+
+You will open a pull request that only gives the issue a 56-character subject. Will GitHub let you merge it?
+
+* a workflow that runs the tests, the types and the issue checks
+
+### Prediction
+
+a workflow which is triggered by github, that runs the tests and the types and the issue checks will not let me merge, until all are passed. this is what forced check by github via workflow, and it will protect the main branch.
