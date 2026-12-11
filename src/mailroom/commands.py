@@ -31,9 +31,11 @@ from mailroom.subscribers import (
     COLUMNS,
     has_right_columns,
     import_subscribers,
+    cannot_read_message,
+    parse_subscribers,
     read_file,
-    read_subscribers,
 )
+from mailroom.guard import guard_problems
 
 
 def read_run_date() -> date:
@@ -47,6 +49,17 @@ def read_run_date() -> date:
     return run_date
 
 
+def read_subscribers_path(args: list[str]) -> str:
+    # --subscribers <file> names the subscriber file; without it, data/subscribers.csv
+    path = "data/subscribers.csv"
+    i = 2
+    while i < len(args) - 1:
+        if args[i] == "--subscribers":
+            path = args[i + 1]
+        i = i + 1
+    return path
+
+
 def main() -> None:
     command = ""
     if len(sys.argv) > 1:
@@ -56,7 +69,12 @@ def main() -> None:
         print("Next send:", next_send(read_run_date()))
 
     if command == "subscribers":
-        subscribers = read_subscribers()
+        subscribers_path = read_subscribers_path(sys.argv)
+        try:
+            subscribers = parse_subscribers(read_file(subscribers_path))
+        except FileNotFoundError:
+            print(cannot_read_message(subscribers_path))
+            sys.exit(2)
         print("Total:", count_total(subscribers))
         for group in GROUPS:
             print(group + ":", count_in_group(subscribers, group))
@@ -126,7 +144,12 @@ def main() -> None:
             print("Cannot send " + path + ": no such file.")
             sys.exit(2)
         run_date = read_run_date()
-        result = import_subscribers(read_file("data/subscribers.csv"), run_date)
+        subscribers_path = read_subscribers_path(sys.argv)
+        try:
+            result = import_subscribers(read_file(subscribers_path), run_date)
+        except FileNotFoundError:
+            print(cannot_read_message(subscribers_path))
+            sys.exit(2)
         subscribers = result.subscribers
         # the issue is checked first: a failing issue writes no plan
         plan = make_plan(issue, result.subscribers, run_date)
@@ -281,5 +304,15 @@ def main() -> None:
             sys.exit(0)
         sys.exit(1)
 
-    if command != "next-send" and command != "subscribers" and command != "check" and command != "import" and command != "send" and command != "send-one" and command != "report":
+    if command == "guard":
+        # a Claude Code hook hands over its tool call as JSON on standard input;
+        # exit 2 blocks the call, and what goes to standard error is told to Claude
+        problems = guard_problems(sys.stdin.read())
+        if problems != []:
+            for problem in problems:
+                print(problem, file=sys.stderr)
+            sys.exit(2)
+        sys.exit(0)
+
+    if command != "guard" and command != "next-send" and command != "subscribers" and command != "check" and command != "import" and command != "send" and command != "send-one" and command != "report":
         print("Hello from mailroom!")

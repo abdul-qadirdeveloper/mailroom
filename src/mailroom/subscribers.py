@@ -122,6 +122,10 @@ def read_subscribers() -> list[Subscriber]:
     return parse_subscribers(Path("data/subscribers.csv").read_text(encoding="utf-8"))
 
 
+def cannot_read_message(path: str) -> str:
+    return "Cannot read " + path + ": no such file."
+
+
 def count_total(subscribers: list[Subscriber]) -> int:
     return len(subscribers)
 
