@@ -18,6 +18,11 @@ def check_preview(issue: Issue) -> list[str]:
         return ["Problem: no Preview line"]
     if len(issue.preview) > 90:
         return ["Problem: preview is " + str(len(issue.preview)) + " characters, the limit is 90"]
+    # the preview must not repeat the subject: capitals do not matter,
+    # and a preview that starts with the whole subject repeats it;
+    # a missing or empty subject is rule 1's problem, not a repeat
+    if issue.subject and issue.preview.lower().startswith(issue.subject.lower()):
+        return ["Problem: preview repeats the subject"]
     return []
 
 
