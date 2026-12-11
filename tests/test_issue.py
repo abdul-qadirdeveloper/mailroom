@@ -1,4 +1,4 @@
-from mailroom.issue import read_issue
+from mailroom.issue import parse_issue, read_issue
 
 # My expected answers for the Issue class.
 
@@ -14,3 +14,8 @@ def test_personalize_puts_first_name_and_leaves_unsubscribe_url() -> None:
     assert "Hi Ayesha," in text, "expected Ayesha where {{first_name}} was"
     assert "{{first_name}}" not in text, "expected no {{first_name}} left"
     assert "{{unsubscribe_url}}" in text, "expected {{unsubscribe_url}} left as it is"
+
+
+def test_an_http_link_is_found() -> None:
+    issue = parse_issue("Hi {{first_name}},\n\n[Download YoYo40+](http://yoyo40plus.example/app)\n")
+    assert issue.links == ["http://yoyo40plus.example/app"], "expected the http link to be found, not skipped"

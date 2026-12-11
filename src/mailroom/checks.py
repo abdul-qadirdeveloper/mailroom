@@ -34,10 +34,15 @@ def check_greeting(issue: Issue) -> list[str]:
 
 
 def check_link(issue: Issue) -> list[str]:
-    # there must be exactly one link written as [Button text](https://...)
+    # there must be exactly one link written as [Button text](https://...);
+    # an http:// link is a problem of its own, after the count problem
+    problems: list[str] = []
     if len(issue.links) != 1:
-        return ["Problem: found " + str(len(issue.links)) + " links, need exactly 1"]
-    return []
+        problems = problems + ["Problem: found " + str(len(issue.links)) + " links, need exactly 1"]
+    for link in issue.links:
+        if link.startswith("http://"):
+            problems = problems + ["Problem: link " + link + " is not https"]
+    return problems
 
 
 def check_footer(issue: Issue) -> list[str]:
