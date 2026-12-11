@@ -317,3 +317,13 @@ The checks will let a new issue with an http:// link through. Why? And when you 
 ### Prediction
 
 to test locally, don't know who's call is that.
+
+## What the send-guard hook must read from a tool call (prediction, nothing built yet)
+
+The problem. In the Email Studio, the send-guard hook had its own copy of the recipient rule. Mailroom has the same rule, tested. One copy is better than two.
+
+A hook sends a tool call as JSON. What must the guard read from it?
+
+### Prediction
+
+a success message.
