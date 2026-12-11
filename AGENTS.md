@@ -37,6 +37,7 @@ A real `send` (not `--dry-run`, and not one stopped with exit 2) also writes `ou
 - Never use a real person's email address. Use `@example.com` addresses for subscribers and test data, and `@resend.dev` addresses for practice sends.
 - Every change goes on its own branch (`git switch -c <name>`) and arrives as a pull request (`gh pr create`). Never commit to `main`; the user reviews and merges.
 - A pull request shows its evidence. Fill in `.github/pull_request_template.md` (What changed, Why, Evidence, Risk). Under Evidence, paste the real output, exactly as printed, of `uv run pytest`, `uv run pyright` and `uv run mailroom check issues/issue-01.md`, run on the branch's last commit, plus `git diff main...<branch> --stat -- tests/`. A summary like "all tests pass" is not evidence.
+- The checks must pass before a merge. `.github/workflows/checks.yml` runs on every pull request (`uv sync`, `uv run pytest`, `uv run pyright`, and `uv run mailroom check` on every file in `issues/`), and `main` is protected: a pull request and the passing `checks` check are required before merging.
 - Commit and push after every step.
 - Keep changes scoped to the current step. Don't add dependencies, frameworks, or abstractions that a later step hasn't asked for yet.
 - Make every change directly in the user's laptop folder `D:\Claude\FDE102\mailroom`.
