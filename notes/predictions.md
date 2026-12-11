@@ -297,3 +297,13 @@ Which of your AGENTS.md rules can no test catch?
 ### Prediction
 
 reviewer catches the issues, which are not covered by test cases, for example , architecture issues, one module per job rule, a pull request really showing its evidance etc
+
+## Which files could do real harm if they were wrong (prediction, nothing built yet)
+
+The problem. An issue's wording is low risk. The sending code can email the wrong people. They should not need the same approval.
+
+You decide first. Which files in Mailroom could do real harm if they were wrong?
+
+### Prediction
+
+files that contains the real business logic.
