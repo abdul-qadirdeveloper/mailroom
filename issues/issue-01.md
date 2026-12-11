@@ -1,4 +1,4 @@
-Subject: 10 calm minutes, every day. YoYo40+ is here
+Subject: Your first Steep Club box ships Monday, and it is lovely
 Preview: 10 minutes a day to support staying strong, active and on your own two feet.
 
 Hi {{first_name}},
